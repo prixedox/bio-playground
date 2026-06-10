@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>bio-playground self-test</title></head>
+<body>
+<pre id="out">running…</pre>
+<script src="common.js"></script>
+<script src="ga.js"></script>
+<script src="aco.js"></script>
+<script src="pso.js"></script>
+<script src="boids.js"></script>
+<script>
+"use strict";
+const lines = [];
+let failed = 0;
+function check(name, ok, detail) {
+  lines.push((ok ? "PASS" : "FAIL") + "  " + name + (detail ? "  [" + detail + "]" : ""));
+  if (!ok) failed++;
+}
+
+// ---- GA: ordered crossover always yields a valid permutation ----
+{
+  let ok = true;
+  for (let trial = 0; trial < 200; trial++) {
+    const n = 5 + BIO.randInt(40);
+    const a = BIO.shuffle([...Array(n).keys()]);
+    const b = BIO.shuffle([...Array(n).keys()]);
+    const c = GeneticTSP.ox(a, b);
+    if (c.length !== n || new Set(c).size !== n || c.some(g => g < 0 || g >= n)) {
+      ok = false;
+      break;
+    }
+  }
+  check("GA ordered crossover validity", ok, "200 random trials");
+}
+
+// ---- GA: evolution actually shortens the tour ----
+{
+  const cities = BIO.randomCities(30);
+  const ga = new GeneticTSP(cities, { population: 100, crossover: 0.9, mutation: 0.3, elitism: 2 });
+  const before = ga.bestLen;
+  for (let g = 0; g < 300; g++) ga.step();
+  check("GA improves TSP tour", ga.bestLen < before * 0.75,
+        before.toFixed(3) + " → " + ga.bestLen.toFixed(3));
+}
+
+// ---- ACO: beats random tours on the same cities ----
+{
+  const cities = BIO.randomCities(25);
+  let randAvg = 0;
+  const base = [...Array(25).keys()];
+  for (let i = 0; i < 60; i++) randAvg += BIO.tourLength(BIO.shuffle(base.slice()), cities);
+  randAvg /= 60;
+  const aco = new AntColonyTSP(cities, { ants: 30, evaporation: 0.3, alpha: 1, beta: 3 });
+  for (let it = 0; it < 60; it++) aco.step();
+  check("ACO beats random tours", aco.bestLen < randAvg * 0.7,
+        "random avg " + randAvg.toFixed(3) + " vs ACO " + aco.bestLen.toFixed(3));
+}
+
+// ---- PSO: convergence on Sphere, decent optimum on Rastrigin ----
+{
+  const pso = new ParticleSwarm("sphere", { particles: 30, inertia: 0.72, cognitive: 1.5, social: 1.5 });
+  for (let i = 0; i < 200; i++) pso.step();
+  check("PSO converges on Sphere", pso.gbestVal < 0.01, "f = " + pso.gbestVal.toExponential(2));
+
+  const pso2 = new ParticleSwarm("rastrigin", { particles: 60, inertia: 0.72, cognitive: 1.5, social: 1.5 });
+  for (let i = 0; i < 400; i++) pso2.step();
+  check("PSO finds low ground on Rastrigin", pso2.gbestVal < 3, "f = " + pso2.gbestVal.toFixed(3));
+}
+
+// ---- Boids: rule directions on hand-built configurations ----
+{
+  const p = { count: 2, separation: 1, alignment: 1, cohesion: 1, vision: 0.2, speed: 0.25, predator: false };
+  const flock = new BoidsFlock(p);
+  flock.boids = [
+    { x: 0.5, y: 0.5, vx: 0, vy: 1 },
+    { x: 0.55, y: 0.5, vx: 1, vy: 0 }, // neighbour to the right, flying +x
+  ];
+  const r = flock.rules(0);
+  check("Boids separation points away", r.sep[0] < -0.9 && Math.abs(r.sep[1]) < 0.1,
+        "sep = [" + r.sep.map(v => v.toFixed(2)) + "]");
+  check("Boids alignment matches neighbour", r.ali[0] > 0.9 && Math.abs(r.ali[1]) < 0.1,
+        "ali = [" + r.ali.map(v => v.toFixed(2)) + "]");
+  check("Boids cohesion points toward neighbour", r.coh[0] > 0.9 && Math.abs(r.coh[1]) < 0.1,
+        "coh = [" + r.coh.map(v => v.toFixed(2)) + "]");
+  check("Boids torus wrap", Math.abs(BoidsFlock.wrapDelta(0.95, 0.05) - 0.1) < 1e-9,
+        "wrapDelta(0.95→0.05) = " + BoidsFlock.wrapDelta(0.95, 0.05).toFixed(3));
+}
+
+// ---- Boids: alignment makes the flock orderly ----
+{
+  const flock = new BoidsFlock({ count: 80, separation: 0.5, alignment: 2, cohesion: 0.5,
+                                 vision: 0.15, speed: 0.25, predator: false });
+  const before = flock.order();
+  for (let i = 0; i < 600; i++) flock.step();
+  check("Boids flock becomes ordered", flock.order() > 0.5,
+        "order " + before.toFixed(2) + " → " + flock.order().toFixed(2));
+}
+
+lines.push(failed === 0 ? "ALL TESTS PASSED" : failed + " TEST(S) FAILED");
+document.getElementById("out").textContent = lines.join("\n");
+document.title = failed === 0 ? "SELFTEST-OK" : "SELFTEST-FAIL";
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bio-Inspired Algorithms — Martin Sevčík</title>
+  <meta name="description" content="Watch nature-inspired algorithms search: genetic algorithms, ant colonies, particle swarms and boids — all from scratch in vanilla JavaScript.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a class="back" href="/">&larr; prixedox.github.io</a>
+      <h1>Bio-Inspired Algorithms</h1>
+      <p class="tagline">
+        Evolution, ant colonies, particle swarms and flocking — four
+        nature-inspired algorithms you can watch search, live.
+        Vanilla JS, zero dependencies.
+      </p>
+    </header>
+
+    <nav id="tabs" class="tabs"></nav>
+
+    <div class="toolbar">
+      <button id="btn-play" class="primary" title="Space">▶ Run</button>
+      <button id="btn-step" title="Run one step">Step</button>
+      <button id="btn-reset" title="Restart this algorithm">Reset</button>
+      <label class="speed">
+        <span>Speed <em id="lbl-speed">1×</em></span>
+        <input type="range" id="rng-speed" min="1" max="20" value="1">
+      </label>
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <div class="layout">
+      <section class="panel controls">
+        <p id="blurb" class="blurb"></p>
+        <div id="params"></div>
+        <div id="chart-wrap">
+          <h2>Progress</h2>
+          <canvas id="cv-chart" width="240" height="90"></canvas>
+        </div>
+      </section>
+
+      <section class="panel stage">
+        <canvas id="cv-main" width="720" height="560"></canvas>
+      </section>
+    </div>
+
+    <footer>
+      <p>
+        All four algorithms are hand-written vanilla JavaScript — no
+        libraries, no build step.
+        <a href="https://github.com/prixedox/bio-playground">Source on GitHub</a>
+        · <a href="/nn-playground/">Neural Network Playground</a>
+        · <a href="/">More projects</a>
+      </p>
+    </footer>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="ga.js"></script>
+  <script src="aco.js"></script>
+  <script src="pso.js"></script>
+  <script src="boids.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
